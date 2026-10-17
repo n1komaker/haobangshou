@@ -1,0 +1,25 @@
+CREATE DATABASE IF NOT EXISTS haobangshou DEFAULT CHARSET utf8mb4;
+USE haobangshou;
+CREATE TABLE IF NOT EXISTS sys_user(id BIGINT PRIMARY KEY AUTO_INCREMENT, username VARCHAR(50) UNIQUE NOT NULL, password VARCHAR(200) NOT NULL, user_type VARCHAR(10) DEFAULT 'normal', real_name VARCHAR(50), phone CHAR(11), intro VARCHAR(500), register_time DATETIME DEFAULT CURRENT_TIMESTAMP, update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP);
+-- admin由后端AdminSeed在启动时用真实BCrypt(admin)创建/修复，故此处不再插入占位哈希
+CREATE TABLE IF NOT EXISTS region(id BIGINT PRIMARY KEY AUTO_INCREMENT, name VARCHAR(50) NOT NULL, city VARCHAR(50), province VARCHAR(50));
+CREATE TABLE IF NOT EXISTS help_request(id BIGINT PRIMARY KEY AUTO_INCREMENT, user_id BIGINT NOT NULL, region_id BIGINT, help_type VARCHAR(50), title VARCHAR(200) NOT NULL, description TEXT, images VARCHAR(1000), video VARCHAR(500), expected_time DATETIME NULL, budget VARCHAR(100), contact_phone VARCHAR(20), attachments VARCHAR(1000), create_time DATETIME DEFAULT CURRENT_TIMESTAMP, update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, status TINYINT DEFAULT 0, version INT DEFAULT 0);
+-- 存量库升级：已建库执行下面4行
+-- ALTER TABLE help_request ADD COLUMN IF NOT EXISTS expected_time DATETIME NULL;
+-- ALTER TABLE help_request ADD COLUMN IF NOT EXISTS budget VARCHAR(100);
+-- ALTER TABLE help_request ADD COLUMN IF NOT EXISTS contact_phone VARCHAR(20);
+-- ALTER TABLE help_request ADD COLUMN IF NOT EXISTS attachments VARCHAR(1000);
+CREATE TABLE IF NOT EXISTS help_response(id BIGINT PRIMARY KEY AUTO_INCREMENT, request_id BIGINT NOT NULL, user_id BIGINT NOT NULL, description TEXT, images VARCHAR(1000), video VARCHAR(500), price VARCHAR(50) DEFAULT NULL COMMENT '报价', eta VARCHAR(100) DEFAULT NULL COMMENT '可服务时间说明', status TINYINT DEFAULT 0 COMMENT '0待接受 1已同意 2已拒绝 3已取消 4已完成', pub_confirm TINYINT DEFAULT 0 COMMENT '发布者确认完成', resp_confirm TINYINT DEFAULT 0 COMMENT '响应者确认完成', create_time DATETIME DEFAULT CURRENT_TIMESTAMP, update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP);
+-- 存量库升级
+-- ALTER TABLE help_response ADD COLUMN IF NOT EXISTS video VARCHAR(500);
+-- ALTER TABLE help_response ADD COLUMN IF NOT EXISTS price VARCHAR(50);
+-- ALTER TABLE help_response ADD COLUMN IF NOT EXISTS eta VARCHAR(100);
+-- ALTER TABLE help_response ADD COLUMN IF NOT EXISTS pub_confirm TINYINT DEFAULT 0;
+-- ALTER TABLE help_response ADD COLUMN IF NOT EXISTS resp_confirm TINYINT DEFAULT 0;
+-- 响应留言（双方就该响应追问沟通）
+CREATE TABLE IF NOT EXISTS response_message(id BIGINT PRIMARY KEY AUTO_INCREMENT, response_id BIGINT NOT NULL, user_id BIGINT NOT NULL, content VARCHAR(500) NOT NULL, create_time DATETIME DEFAULT CURRENT_TIMESTAMP, INDEX idx_resp_msg(response_id));
+-- 双向评价（完成后互评，每人每响应限一次；direction 0=发布者评响应者，1=响应者评发布者）
+CREATE TABLE IF NOT EXISTS response_rating(id BIGINT PRIMARY KEY AUTO_INCREMENT, response_id BIGINT NOT NULL, request_id BIGINT NOT NULL, rater_id BIGINT NOT NULL, ratee_id BIGINT NOT NULL, direction TINYINT NOT NULL, score TINYINT NOT NULL, comment VARCHAR(500), create_time DATETIME DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY uk_resp_rater(response_id, rater_id));
+CREATE TABLE IF NOT EXISTS success_detail(id BIGINT PRIMARY KEY AUTO_INCREMENT, request_id BIGINT UNIQUE NOT NULL, publisher_id BIGINT NOT NULL, response_id BIGINT UNIQUE NOT NULL, responder_id BIGINT NOT NULL, accept_date DATE NOT NULL);
+-- 月汇总表：预留给离线汇总/缓存，当前统计由StatController实时计算（表存在但不写入）
+CREATE TABLE IF NOT EXISTS monthly_stat(month CHAR(6) NOT NULL, region VARCHAR(100) NOT NULL, help_type VARCHAR(50) NOT NULL, month_publish_count INT DEFAULT 0, month_success_count INT DEFAULT 0, PRIMARY KEY(month,region,help_type));
