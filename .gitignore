@@ -1,0 +1,29 @@
+﻿# Java / Maven
+target/
+**/target/
+*.jar
+*.war
+*.class
+*.log
+
+# Node / Vue / Vite
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.npm-cache/
+
+# Runtime uploads & secrets
+uploads/
+**/uploads/
+.env
+.env.*
+!.env.example
+
+# IDEs & AI editors & OS
+.idea/
+*.iml
+.vscode/
+.cursor/
+.DS_Store
+Thumbs.db
